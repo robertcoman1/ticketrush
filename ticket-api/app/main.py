@@ -1,0 +1,32 @@
+from fastapi import FastAPI, Request
+from fastapi.responses import JSONResponse
+
+from app.api import router
+from app.config import Settings, get_settings
+from app.security import AuthenticationError, IdentityProviderUnavailable, TokenVerifier
+
+
+def create_app(settings: Settings | None = None, token_verifier: TokenVerifier | None = None) -> FastAPI:
+    settings = settings or get_settings()
+    app = FastAPI(title="TicketRush API", version="1.0.0")
+    app.state.token_verifier = token_verifier or TokenVerifier(
+        issuer=settings.oidc_issuer,
+        audience=settings.oidc_audience,
+        jwks_url=settings.oidc_jwks_url,
+        jwks_cache_seconds=settings.jwks_cache_seconds,
+    )
+    app.include_router(router)
+
+    @app.exception_handler(AuthenticationError)
+    async def unauthorized(_: Request, error: AuthenticationError) -> JSONResponse:
+        return JSONResponse(
+            status_code=401,
+            content={"detail": f"invalid or missing token: {error}"},
+            headers={"WWW-Authenticate": 'Bearer error="invalid_token"'},
+        )
+
+    @app.exception_handler(IdentityProviderUnavailable)
+    async def identity_provider_down(_: Request, error: IdentityProviderUnavailable) -> JSONResponse:
+        return JSONResponse(status_code=503, content={"detail": str(error)})
+
+    return app
