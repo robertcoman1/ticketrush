@@ -3,6 +3,11 @@ from dataclasses import dataclass
 import jwt
 from jwt import PyJWKClient, PyJWKClientConnectionError, PyJWKClientError
 
+from app.models import Role
+
+# Each role includes the rights of the roles after it.
+ROLES_BY_RANK = (Role.ADMIN, Role.ORGANIZER, Role.CUSTOMER)
+
 
 class AuthenticationError(Exception):
     pass
@@ -28,6 +33,14 @@ class Identity:
             email=claims.get("email"),
             roles=frozenset(roles),
         )
+
+    @property
+    def role(self) -> Role | None:
+        """The highest TicketRush role in the token; it becomes the role on the profile."""
+        return next((role for role in ROLES_BY_RANK if role.value in self.roles), None)
+
+    def has_at_least(self, required: Role) -> bool:
+        return self.role is not None and ROLES_BY_RANK.index(self.role) <= ROLES_BY_RANK.index(required)
 
 
 class TokenVerifier:

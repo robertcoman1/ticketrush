@@ -1,14 +1,22 @@
 from fastapi import FastAPI, Request
+from fastapi.encoders import jsonable_encoder
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
 from app.api import router
 from app.config import Settings, get_settings
+from app.db import Database
 from app.security import AuthenticationError, IdentityProviderUnavailable, TokenVerifier
 
 
-def create_app(settings: Settings | None = None, token_verifier: TokenVerifier | None = None) -> FastAPI:
+def create_app(
+    settings: Settings | None = None,
+    database: Database | None = None,
+    token_verifier: TokenVerifier | None = None,
+) -> FastAPI:
     settings = settings or get_settings()
     app = FastAPI(title="TicketRush API", version="1.0.0")
+    app.state.database = database or Database.connect(settings.database_url)
     app.state.token_verifier = token_verifier or TokenVerifier(
         issuer=settings.oidc_issuer,
         audience=settings.oidc_audience,
@@ -28,5 +36,9 @@ def create_app(settings: Settings | None = None, token_verifier: TokenVerifier |
     @app.exception_handler(IdentityProviderUnavailable)
     async def identity_provider_down(_: Request, error: IdentityProviderUnavailable) -> JSONResponse:
         return JSONResponse(status_code=503, content={"detail": str(error)})
+
+    @app.exception_handler(RequestValidationError)
+    async def invalid_request(_: Request, error: RequestValidationError) -> JSONResponse:
+        return JSONResponse(status_code=400, content={"detail": jsonable_encoder(error.errors())})
 
     return app

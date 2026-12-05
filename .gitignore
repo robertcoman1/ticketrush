@@ -1,0 +1,11 @@
+.idea/
+secrets/
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+*.aux
+*.log
+*.out
+*.toc
+*.synctex.gz

@@ -12,9 +12,10 @@ RUN pip install --prefix=/install -r requirements.txt
 FROM base AS runtime
 COPY --from=deps /install /usr/local
 RUN useradd --system --uid 10001 --no-create-home ticketrush
-COPY alembic.ini ./
+COPY alembic.ini docker-entrypoint.sh ./
 COPY migrations ./migrations
 COPY app ./app
+RUN chmod 0555 docker-entrypoint.sh
 USER ticketrush
 EXPOSE 8000
-CMD ["uvicorn", "app.main:create_app", "--factory", "--host", "0.0.0.0", "--port", "8000"]
+CMD ["./docker-entrypoint.sh"]

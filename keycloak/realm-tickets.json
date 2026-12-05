@@ -1,0 +1,105 @@
+{
+  "realm": "tickets",
+  "enabled": true,
+  "registrationAllowed": true,
+  "roles": {
+    "realm": [
+      {
+        "name": "customer"
+      },
+      {
+        "name": "organizer"
+      },
+      {
+        "name": "admin"
+      },
+      {
+        "name": "default-roles-tickets",
+        "composite": true,
+        "composites": {
+          "realm": [
+            "customer"
+          ]
+        }
+      }
+    ]
+  },
+  "defaultRole": {
+    "name": "default-roles-tickets"
+  },
+  "clients": [
+    {
+      "clientId": "ticketrush-tests",
+      "publicClient": true,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": true,
+      "protocolMappers": [
+        {
+          "name": "ticket-api-audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.custom.audience": "ticket-api",
+            "access.token.claim": "true"
+          }
+        }
+      ]
+    }
+  ],
+  "users": [
+    {
+      "username": "customer1",
+      "email": "customer1@ticketrush.local",
+      "firstName": "Ana",
+      "lastName": "Popescu",
+      "emailVerified": true,
+      "enabled": true,
+      "credentials": [
+        {
+          "type": "password",
+          "value": "demo123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "customer"
+      ]
+    },
+    {
+      "username": "organizer1",
+      "email": "organizer1@ticketrush.local",
+      "firstName": "Elena",
+      "lastName": "Dumitru",
+      "emailVerified": true,
+      "enabled": true,
+      "credentials": [
+        {
+          "type": "password",
+          "value": "demo123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "organizer"
+      ]
+    },
+    {
+      "username": "admin1",
+      "email": "admin1@ticketrush.local",
+      "firstName": "Andrei",
+      "lastName": "Stan",
+      "emailVerified": true,
+      "enabled": true,
+      "credentials": [
+        {
+          "type": "password",
+          "value": "demo123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "admin"
+      ]
+    }
+  ]
+}
