@@ -46,7 +46,7 @@ def run_migrations(engine: Engine) -> None:
 
 def main() -> None:
     logging.basicConfig(level=logging.INFO)
-    engine = create_engine(get_settings().database_url)
+    engine = create_engine(get_settings().sqlalchemy_url())
     wait_for_database(engine)
     run_migrations(engine)
     engine.dispose()

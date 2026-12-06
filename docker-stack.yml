@@ -11,14 +11,19 @@ services:
 
   keycloak:
     image: quay.io/keycloak/keycloak:26.0.7
-    command: start-dev --import-realm
+    # Keycloak cannot read passwords from files, so the secrets are loaded into its environment at start-up.
+    entrypoint:
+      - /bin/bash
+      - -c
+      - >-
+        export KC_DB_PASSWORD="$$(cat /run/secrets/keycloak_db_password)"
+        KC_BOOTSTRAP_ADMIN_PASSWORD="$$(cat /run/secrets/keycloak_admin_password)"
+        && exec /opt/keycloak/bin/kc.sh start-dev --import-realm
     environment:
       KC_BOOTSTRAP_ADMIN_USERNAME: admin
-      KC_BOOTSTRAP_ADMIN_PASSWORD: admin
       KC_DB: postgres
       KC_DB_URL: jdbc:postgresql://keycloak-db:5432/keycloak
       KC_DB_USERNAME: keycloak
-      KC_DB_PASSWORD: keycloak
       KC_HTTP_RELATIVE_PATH: /auth
       KC_HOSTNAME: http://localhost/auth
       KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
@@ -26,6 +31,9 @@ services:
     configs:
       - source: realm_tickets
         target: /opt/keycloak/data/import/realm-tickets.json
+    secrets:
+      - keycloak_db_password
+      - keycloak_admin_password
     networks:
       - net-edge
       - net-auth
@@ -35,7 +43,9 @@ services:
     environment:
       POSTGRES_DB: keycloak
       POSTGRES_USER: keycloak
-      POSTGRES_PASSWORD: keycloak
+      POSTGRES_PASSWORD_FILE: /run/secrets/keycloak_db_password
+    secrets:
+      - keycloak_db_password
     volumes:
       - keycloak-db-data:/var/lib/postgresql/data
     networks:
@@ -46,7 +56,9 @@ services:
     environment:
       POSTGRES_DB: tickets
       POSTGRES_USER: tickets
-      POSTGRES_PASSWORD: tickets
+      POSTGRES_PASSWORD_FILE: /run/secrets/app_db_password
+    secrets:
+      - app_db_password
     volumes:
       - app-db-data:/var/lib/postgresql/data
     networks:
@@ -55,9 +67,12 @@ services:
   ticket-api:
     image: ticketrush/ticket-api:${TICKET_API_TAG:-latest}
     environment:
-      DATABASE_URL: postgresql+psycopg://tickets:tickets@app-db:5432/tickets
+      DATABASE_URL: postgresql+psycopg://tickets@app-db:5432/tickets
+      DATABASE_PASSWORD_FILE: /run/secrets/app_db_password
       OIDC_ISSUER: http://localhost/auth/realms/tickets
       OIDC_JWKS_URL: http://keycloak:8080/auth/realms/tickets/protocol/openid-connect/certs
+    secrets:
+      - app_db_password
     networks:
       - net-edge
       - net-data
@@ -86,3 +101,11 @@ configs:
     file: ./gateway/nginx.conf
   realm_tickets:
     file: ./keycloak/realm-tickets.json
+
+secrets:
+  app_db_password:
+    file: ./secrets/app_db_password
+  keycloak_db_password:
+    file: ./secrets/keycloak_db_password
+  keycloak_admin_password:
+    file: ./secrets/keycloak_admin_password

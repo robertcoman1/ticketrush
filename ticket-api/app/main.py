@@ -20,7 +20,7 @@ def create_app(
 ) -> FastAPI:
     settings = settings or get_settings()
     app = FastAPI(title="TicketRush API", version="1.0.0")
-    app.state.database = database or Database.connect(settings.database_url)
+    app.state.database = database or Database.connect(settings.sqlalchemy_url())
     app.state.token_verifier = token_verifier or TokenVerifier(
         issuer=settings.oidc_issuer,
         audience=settings.oidc_audience,

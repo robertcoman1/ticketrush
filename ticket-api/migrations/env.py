@@ -23,6 +23,6 @@ shared_connection = config.attributes.get("connection")
 if shared_connection is not None:
     run_migrations(shared_connection)
 else:
-    engine = create_engine(get_settings().database_url)
+    engine = create_engine(get_settings().sqlalchemy_url())
     with engine.connect() as connection:
         run_migrations(connection)
