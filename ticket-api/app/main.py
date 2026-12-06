@@ -1,3 +1,5 @@
+import socket
+
 from fastapi import FastAPI, Request
 from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
@@ -7,6 +9,8 @@ from app.api import router
 from app.config import Settings, get_settings
 from app.db import Database
 from app.security import AuthenticationError, IdentityProviderUnavailable, TokenVerifier
+
+REPLICA = socket.gethostname()
 
 
 def create_app(
@@ -24,6 +28,12 @@ def create_app(
         jwks_cache_seconds=settings.jwks_cache_seconds,
     )
     app.include_router(router)
+
+    @app.middleware("http")
+    async def add_replica_header(request: Request, call_next):
+        response = await call_next(request)
+        response.headers["X-Replica"] = REPLICA
+        return response
 
     @app.exception_handler(AuthenticationError)
     async def unauthorized(_: Request, error: AuthenticationError) -> JSONResponse:

@@ -18,4 +18,6 @@ COPY app ./app
 RUN chmod 0555 docker-entrypoint.sh
 USER ticketrush
 EXPOSE 8000
+HEALTHCHECK --interval=10s --timeout=3s --start-period=60s --retries=3 \
+  CMD ["python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health', timeout=2)"]
 CMD ["./docker-entrypoint.sh"]

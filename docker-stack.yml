@@ -1,13 +1,11 @@
 services:
   gateway:
     image: nginx:1.27-alpine
-    volumes:
-      - ./gateway/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    configs:
+      - source: gateway_conf
+        target: /etc/nginx/conf.d/default.conf
     ports:
       - "80:80"
-    depends_on:
-      - keycloak
-      - ticket-api
     networks:
       - net-edge
 
@@ -25,10 +23,9 @@ services:
       KC_HOSTNAME: http://localhost/auth
       KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
       KC_PROXY_HEADERS: xforwarded
-    volumes:
-      - ./keycloak/realm-tickets.json:/opt/keycloak/data/import/realm-tickets.json:ro
-    depends_on:
-      - keycloak-db
+    configs:
+      - source: realm_tickets
+        target: /opt/keycloak/data/import/realm-tickets.json
     networks:
       - net-edge
       - net-auth
@@ -56,25 +53,36 @@ services:
       - net-data
 
   ticket-api:
-    build: ./ticket-api
+    image: ticketrush/ticket-api:${TICKET_API_TAG:-latest}
     environment:
       DATABASE_URL: postgresql+psycopg://tickets:tickets@app-db:5432/tickets
       OIDC_ISSUER: http://localhost/auth/realms/tickets
       OIDC_JWKS_URL: http://keycloak:8080/auth/realms/tickets/protocol/openid-connect/certs
-    depends_on:
-      - app-db
-      - keycloak
     networks:
       - net-edge
       - net-data
+    deploy:
+      replicas: 3
+      update_config:
+        parallelism: 1
+        order: start-first
 
 networks:
   net-edge:
+    driver: overlay
   net-auth:
+    driver: overlay
     internal: true
   net-data:
+    driver: overlay
     internal: true
 
 volumes:
   app-db-data:
   keycloak-db-data:
+
+configs:
+  gateway_conf:
+    file: ./gateway/nginx.conf
+  realm_tickets:
+    file: ./keycloak/realm-tickets.json
