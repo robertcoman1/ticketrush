@@ -9,6 +9,12 @@ FROM base AS deps
 COPY requirements.txt .
 RUN pip install --prefix=/install -r requirements.txt
 
+FROM base AS test
+COPY requirements.txt requirements-dev.txt ./
+RUN pip install -r requirements.txt -r requirements-dev.txt
+COPY . .
+CMD ["pytest", "-v"]
+
 FROM base AS runtime
 COPY --from=deps /install /usr/local
 RUN useradd --system --uid 10001 --no-create-home ticketrush
